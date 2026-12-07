@@ -41,6 +41,7 @@ button {
   background-color: var(--color-primary);
   color: var(--color-surface);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -53,4 +54,263 @@ button:hover {
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-card);
   padding: var(--spacing-4);
+}
+
+/* Dashboard Layout */
+
+.dashboard {
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  padding: var(--spacing-6);
+  background-color: var(--color-navy);
+  display: flex;
+  flex-direction: column;
+}
+
+.brand h2 {
+  color: var(--color-surface);
+  font-size: 1.5rem;
+}
+
+.brand p {
+  color: #CBD5E1;
+  font-size: var(--font-size-small);
+  margin-top: var(--spacing-1);
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-8);
+}
+
+.nav-link {
+  padding: var(--spacing-3);
+  border-radius: var(--border-radius);
+  color: #CBD5E1;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: var(--font-size-small);
+}
+
+.sidebar-footer p {
+  color: #CBD5E1;
+}
+
+.main-content {
+  margin-left: var(--sidebar-width);
+  padding: var(--spacing-8);
+  max-width: 1600px;
+}
+
+.page-header {
+  margin-bottom: var(--spacing-8);
+}
+
+.page-header p {
+  margin-top: var(--spacing-2);
+}
+
+.welcome-section {
+  margin-bottom: var(--spacing-8);
+}
+
+.welcome-section h2 {
+  font-size: var(--font-size-large);
+  margin-bottom: var(--spacing-2);
+}
+
+.statistics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-8);
+}
+
+.statistics h3 {
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.stat-value {
+  margin-top: var(--spacing-3);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.stat-value.critical {
+  color: var(--color-critical);
+}
+
+.stat-value.high {
+  color: var(--color-high);
+}
+
+.stat-value.medium {
+  color: var(--color-medium);
+}
+
+.search-section {
+  margin-bottom: var(--spacing-8);
+}
+
+.search-section h2,
+.results-section h2 {
+  font-size: var(--font-size-large);
+  margin-bottom: var(--spacing-2);
+}
+
+.search-section form {
+  display: flex;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+}
+
+.search-section input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--button-height);
+  padding: 0 var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font: inherit;
+}
+
+.search-section input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.results-section {
+  margin-bottom: var(--spacing-8);
+}
+
+/* Responsive Layout */
+
+@media (max-width: 1023px) {
+  .statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: var(--spacing-4);
+  }
+
+  .navigation {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--spacing-4);
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: var(--spacing-4);
+  }
+
+  .statistics {
+    grid-template-columns: 1fr;
+  }
+
+  .search-section form {
+    flex-direction: column;
+  }
+
+  .search-section button {
+    width: 100%;
+  }
+}
+
+/* Vulnerability Results */
+
+#vulnerability-results {
+  display: grid;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-4);
+}
+
+.vulnerability-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.vulnerability-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.vulnerability-header strong {
+  color: var(--color-primary);
+  font-size: var(--font-size-large);
+}
+
+.severity-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  background-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.severity-critical {
+  background-color: #FEE2E2;
+  color: var(--color-critical);
+}
+
+.severity-high {
+  background-color: #FFEDD5;
+  color: var(--color-high);
+}
+
+.severity-medium {
+  background-color: #FEF3C7;
+  color: var(--color-medium);
+}
+
+.severity-low {
+  background-color: #DCFCE7;
+  color: var(--color-low);
+}
+
+.vulnerability-metadata {
+  font-size: var(--font-size-small);
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--color-border);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

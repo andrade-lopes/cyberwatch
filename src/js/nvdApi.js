@@ -1,3 +1,5 @@
+import { fetchJson } from './apiService.js';
+
 const NVD_BASE_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 
 const CACHE_DURATION = 5 * 60 * 1000;
@@ -63,53 +65,28 @@ export function searchCves(keyword) {
     return request;
 }
 
+
 async function fetchCves(keyword, cacheKey) {
     checkRateLimit();
+
     const url = new URL(NVD_BASE_URL);
     url.searchParams.set('keywordSearch', keyword);
     url.searchParams.set('resultsPerPage', '10');
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(
-        () => controller.abort(),
-        REQUEST_TIMEOUT
-    );
+    const data = await fetchJson(url, {
+        timeout: REQUEST_TIMEOUT,
+    });
 
-    try {
-        const response = await fetch(url, {
-            signal: controller.signal,
-        });
+    const result = {
+        totalResults: data.totalResults ?? 0,
+        vulnerabilities: data.vulnerabilities ?? [],
+    };
 
-        if (response.status === 429) {
-            throw new Error(
-                'Too many requests. Please wait before trying again.'
-            );
-        }
+    cache.set(cacheKey, {
+        data: result,
+        timestamp: Date.now(),
+    });
 
-        if (!response.ok) {
-            throw new Error(`NVD API error: HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        const result = {
-            totalResults: data.totalResults ?? 0,
-            vulnerabilities: data.vulnerabilities ?? [],
-        };
-
-        cache.set(cacheKey, {
-            data: result,
-            timestamp: Date.now(),
-        });
-
-        return result;
-    } catch (error) {
-        if (error.name === 'AbortError') {
-            throw new Error('The request timed out. Please try again.');
-        }
-
-        throw error;
-    } finally {
-        clearTimeout(timeoutId);
-    }
+    return result;
 }
+
