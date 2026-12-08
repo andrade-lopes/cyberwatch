@@ -3,6 +3,7 @@ import './css/variables.css'
 import './style.css'
 import { searchCves } from './js/nvdApi.js'
 import { normalizeNvdVulnerability } from './js/vulnerabilityNormalizer.js'
+import { loadDashboardData } from './js/dashboard.js'
 
 document.querySelector('#app').innerHTML = `
   <div class="dashboard">
@@ -43,24 +44,54 @@ document.querySelector('#app').innerHTML = `
 
       <section class="statistics">
         <article class="card">
-          <h3>Total Vulnerabilities</h3>
+          <h3>NVD Vulnerabilities (30 Days)</h3>
           <p class="stat-value" id="total-count">--</p>
         </article>
 
         <article class="card">
-          <h3>Critical</h3>
+          <h3>Critical (Latest 10)</h3>
           <p class="stat-value critical" id="critical-count">--</p>
         </article>
 
         <article class="card">
-          <h3>High</h3>
+          <h3>High (Latest 10)</h3>
           <p class="stat-value high" id="high-count">--</p>
         </article>
 
         <article class="card">
-          <h3>Medium</h3>
+          <h3>Medium (Latest 10)</h3>
           <p class="stat-value medium" id="medium-count">--</p>
         </article>
+
+        <p class="statistics-note">
+          Severity counts are based on the 10 most recent records retrieved.
+        </p>
+      </section>
+
+      <section class="dashboard-sections">
+
+        <section class="card recent-section">
+          <h2>Recent Vulnerabilities</h2>
+          <p>Latest vulnerabilities published in the NVD.</p>
+          <div id="recent-vulnerabilities" aria-live="polite">
+            <p>Loading recent vulnerabilities...</p>
+          </div>
+        </section>
+
+        <section class="card kev-section">
+          <h2>Known Exploited Vulnerabilities</h2>
+          <p>
+            Vulnerabilities confirmed as exploited by CISA.
+          </p>
+          <p class="kev-total">
+            CISA KEV Total:
+            <strong id="kev-count">--</strong>
+          </p>
+          <div id="kev-vulnerabilities" aria-live="polite">
+            <p>Loading CISA catalog...</p>
+          </div>
+        </section>
+
       </section>
 
       <section class="card search-section">
@@ -209,3 +240,92 @@ function resetStatistics() {
   document.querySelector('#high-count').textContent = '--'
   document.querySelector('#medium-count').textContent = '--'
 }
+
+
+function displayDashboardData(data) {
+  document.querySelector('#total-count').textContent =
+    data.totalVulnerabilities.toLocaleString()
+
+  document.querySelector('#critical-count').textContent =
+    data.severityCounts.critical
+
+  document.querySelector('#high-count').textContent =
+    data.severityCounts.high
+
+  document.querySelector('#medium-count').textContent =
+    data.severityCounts.medium
+
+  document.querySelector('#kev-count').textContent =
+    data.kevTotal.toLocaleString()
+
+  displayRecentVulnerabilities(data.recentVulnerabilities)
+  displayKevVulnerabilities(data.knownExploited.slice(0, 5))
+}
+
+function displayRecentVulnerabilities(vulnerabilities) {
+  const container = document.querySelector('#recent-vulnerabilities')
+  container.replaceChildren()
+
+  vulnerabilities.slice(0, 5).forEach((item) => {
+    const article = document.createElement('article')
+    article.className = 'dashboard-vulnerability'
+
+    const title = document.createElement('strong')
+    title.textContent = item.id
+
+    const description = document.createElement('p')
+    description.textContent = item.description
+
+    const severity = document.createElement('span')
+    severity.className =
+      `severity-badge severity-${item.severity.toLowerCase()}`
+    severity.textContent = item.severity
+
+    article.append(title, severity, description)
+    container.append(article)
+  })
+}
+
+function displayKevVulnerabilities(vulnerabilities) {
+  const container = document.querySelector('#kev-vulnerabilities')
+  container.replaceChildren()
+
+  vulnerabilities.forEach((item) => {
+    const article = document.createElement('article')
+    article.className = 'dashboard-vulnerability'
+
+    const title = document.createElement('strong')
+    title.textContent = item.id
+
+    const description = document.createElement('p')
+    description.textContent = item.title
+
+    const date = document.createElement('p')
+    date.textContent =
+      `Added to KEV: ${item.kevDetails.dateAdded ?? 'Unknown'}`
+
+    article.append(title, description, date)
+    container.append(article)
+  })
+}
+
+
+async function initializeDashboard() {
+  const recentContainer = document.querySelector('#recent-vulnerabilities')
+  const kevContainer = document.querySelector('#kev-vulnerabilities')
+
+  try {
+    const data = await loadDashboardData()
+    displayDashboardData(data)
+  } catch (error) {
+    console.error('Dashboard loading error:', error)
+
+    recentContainer.textContent =
+      'Unable to load recent vulnerabilities. Please try again later.'
+
+    kevContainer.textContent =
+      'Unable to load the CISA KEV catalog. Please try again later.'
+  }
+}
+
+initializeDashboard()

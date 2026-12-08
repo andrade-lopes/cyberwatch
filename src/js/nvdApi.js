@@ -1,3 +1,4 @@
+
 import { fetchJson } from './apiService.js';
 
 const NVD_BASE_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
@@ -16,7 +17,6 @@ const pendingRequests = new Map();
 function checkRateLimit() {
     const now = Date.now();
 
-    // Remove timestamps older than 30 seconds.
     while (
         requestTimestamps.length > 0 &&
         now - requestTimestamps[0] >= RATE_LIMIT_WINDOW
@@ -45,12 +45,10 @@ export function searchCves(keyword) {
     const cacheKey = normalizedKeyword.toLowerCase();
     const cachedResult = cache.get(cacheKey);
 
-    // Reuse recent results.
     if (cachedResult && Date.now() - cachedResult.timestamp < CACHE_DURATION) {
         return Promise.resolve(cachedResult.data);
     }
 
-    // Reuse an ongoing request for the same keyword.
     if (pendingRequests.has(cacheKey)) {
         return pendingRequests.get(cacheKey);
     }
@@ -63,6 +61,65 @@ export function searchCves(keyword) {
     pendingRequests.set(cacheKey, request);
 
     return request;
+}
+
+export function getRecentCves() {
+    const cacheKey = '__recent_cves__';
+    const cachedResult = cache.get(cacheKey);
+
+    if (cachedResult && Date.now() - cachedResult.timestamp < CACHE_DURATION) {
+        return Promise.resolve(cachedResult.data);
+    }
+
+    if (pendingRequests.has(cacheKey)) {
+        return pendingRequests.get(cacheKey);
+    }
+
+    const request = fetchRecentCves(cacheKey)
+        .finally(() => {
+            pendingRequests.delete(cacheKey);
+        });
+
+    pendingRequests.set(cacheKey, request);
+
+    return request;
+}
+
+
+async function fetchRecentCves(cacheKey) {
+    checkRateLimit();
+
+    const now = new Date();
+    const thirtyDaysAgo = new Date(
+        now.getTime() - 30 * 24 * 60 * 60 * 1000
+    );
+
+    const url = new URL(NVD_BASE_URL);
+
+    url.searchParams.set('pubStartDate', thirtyDaysAgo.toISOString());
+    url.searchParams.set('pubEndDate', now.toISOString());
+    url.searchParams.set('resultsPerPage', '10');
+
+    const data = await fetchJson(url, {
+        timeout: REQUEST_TIMEOUT,
+    });
+
+    const vulnerabilities = (data.vulnerabilities ?? [])
+        .sort((a, b) =>
+            new Date(b.cve.published) - new Date(a.cve.published)
+        );
+
+    const result = {
+        totalResults: data.totalResults ?? 0,
+        vulnerabilities,
+    };
+
+    cache.set(cacheKey, {
+        data: result,
+        timestamp: Date.now(),
+    });
+
+    return result;
 }
 
 
@@ -89,4 +146,3 @@ async function fetchCves(keyword, cacheKey) {
 
     return result;
 }
-
