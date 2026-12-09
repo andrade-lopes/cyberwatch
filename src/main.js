@@ -114,6 +114,30 @@ document.querySelector('#app').innerHTML = `
       <section class="results-section">
         <h2>Search Results</h2>
 
+        <div id="results-controls" class="results-controls" hidden>
+          <label>
+            Severity
+            <select id="severity-filter">
+              <option value="all">All Severities</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </label>
+
+          <label>
+            Sort by
+            <select id="sort-order">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="score-desc">Highest CVSS</option>
+              <option value="score-asc">Lowest CVSS</option>
+            </select>
+          </label>
+        </div>
+
         <div id="search-status" aria-live="polite">
           <p>Search for a keyword to explore vulnerabilities.</p>
         </div>
@@ -130,7 +154,11 @@ const searchInput = document.querySelector('#search-input')
 const searchStatus = document.querySelector('#search-status')
 const resultsContainer = document.querySelector('#vulnerability-results')
 const searchButton = searchForm.querySelector('button')
+const resultsControls = document.querySelector('#results-controls')
+const severityFilter = document.querySelector('#severity-filter')
+const sortOrder = document.querySelector('#sort-order')
 
+let currentVulnerabilities = []
 searchForm.addEventListener('submit', async (event) => {
   event.preventDefault()
 
@@ -152,8 +180,13 @@ searchForm.addEventListener('submit', async (event) => {
     const normalizedVulnerabilities =
       data.vulnerabilities.map(normalizeNvdVulnerability)
 
+    currentVulnerabilities = normalizedVulnerabilities
+
     updateStatistics(normalizedVulnerabilities, data.totalResults)
-    displayVulnerabilities(normalizedVulnerabilities)
+
+    resultsControls.hidden = normalizedVulnerabilities.length === 0
+
+    displayFilteredVulnerabilities()
 
     if (data.vulnerabilities.length === 0) {
       searchStatus.textContent = 'No vulnerabilities found.'
@@ -172,6 +205,44 @@ searchForm.addEventListener('submit', async (event) => {
   }
 })
 
+
+function displayFilteredVulnerabilities() {
+  const selectedSeverity = severityFilter.value
+  const selectedSort = sortOrder.value
+
+  let filtered = [...currentVulnerabilities]
+
+  if (selectedSeverity !== 'all') {
+    filtered = filtered.filter(
+      (item) => item.severity.toLowerCase() === selectedSeverity.toLowerCase()
+    )
+  }
+
+  filtered.sort((a, b) => {
+    if (selectedSort === 'score-desc') {
+      return (b.cvssScore ?? -1) - (a.cvssScore ?? -1)
+    }
+
+    if (selectedSort === 'score-asc') {
+      return (a.cvssScore ?? Infinity) - (b.cvssScore ?? Infinity)
+    }
+
+    const dateA = new Date(a.publishedDate ?? 0).getTime()
+    const dateB = new Date(b.publishedDate ?? 0).getTime()
+
+    return selectedSort === 'date-asc'
+      ? dateA - dateB
+      : dateB - dateA
+  })
+
+  displayVulnerabilities(filtered)
+
+  searchStatus.textContent =
+    `Showing ${filtered.length} of ${currentVulnerabilities.length} results.`
+}
+
+severityFilter.addEventListener('change', displayFilteredVulnerabilities)
+sortOrder.addEventListener('change', displayFilteredVulnerabilities)
 
 function displayVulnerabilities(vulnerabilities) {
   resultsContainer.replaceChildren()

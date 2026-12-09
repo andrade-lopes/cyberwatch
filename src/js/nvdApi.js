@@ -42,7 +42,11 @@ export function searchCves(keyword) {
         );
     }
 
-    const cacheKey = normalizedKeyword.toLowerCase();
+    const isCveId = /^CVE-\d{4}-\d{4,}$/i.test(normalizedKeyword);
+
+    const cacheKey = isCveId
+        ? `cve:${normalizedKeyword.toLowerCase()}`
+        : `keyword:${normalizedKeyword.toLowerCase()}`;
     const cachedResult = cache.get(cacheKey);
 
     if (cachedResult && Date.now() - cachedResult.timestamp < CACHE_DURATION) {
@@ -123,11 +127,20 @@ async function fetchRecentCves(cacheKey) {
 }
 
 
+
 async function fetchCves(keyword, cacheKey) {
     checkRateLimit();
 
     const url = new URL(NVD_BASE_URL);
-    url.searchParams.set('keywordSearch', keyword);
+
+    const isCveId = /^CVE-\d{4}-\d{4,}$/i.test(keyword);
+
+    if (isCveId) {
+        url.searchParams.set('cveIds', keyword.toUpperCase());
+    } else {
+        url.searchParams.set('keywordSearch', keyword);
+    }
+
     url.searchParams.set('resultsPerPage', '10');
 
     const data = await fetchJson(url, {
@@ -146,3 +159,4 @@ async function fetchCves(keyword, cacheKey) {
 
     return result;
 }
+
