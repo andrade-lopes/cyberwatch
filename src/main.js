@@ -143,6 +143,17 @@ document.querySelector('#app').innerHTML = `
         </div>
 
         <div id="vulnerability-results"></div>
+
+
+        <div id="vulnerability-details" class="card vulnerability-details" hidden>
+          <div class="vulnerability-details-header">
+            <h2>Vulnerability Details</h2>
+            <button type="button" id="close-details">Close</button>
+          </div>
+
+          <div id="vulnerability-details-content"></div>
+        </div>
+
       </section>
 
     </main>
@@ -157,6 +168,9 @@ const searchButton = searchForm.querySelector('button')
 const resultsControls = document.querySelector('#results-controls')
 const severityFilter = document.querySelector('#severity-filter')
 const sortOrder = document.querySelector('#sort-order')
+const detailsPanel = document.querySelector('#vulnerability-details')
+const detailsContent = document.querySelector('#vulnerability-details-content')
+const closeDetailsButton = document.querySelector('#close-details')
 
 let currentVulnerabilities = []
 searchForm.addEventListener('submit', async (event) => {
@@ -244,6 +258,7 @@ function displayFilteredVulnerabilities() {
 severityFilter.addEventListener('change', displayFilteredVulnerabilities)
 sortOrder.addEventListener('change', displayFilteredVulnerabilities)
 
+
 function displayVulnerabilities(vulnerabilities) {
   resultsContainer.replaceChildren()
 
@@ -276,10 +291,103 @@ function displayVulnerabilities(vulnerabilities) {
     metadata.textContent =
       `CVSS Score: ${item.cvssScore ?? 'N/A'} | Published: ${published}`
 
-    card.append(header, descriptionElement, metadata)
+    const detailsButton = document.createElement('button')
+    detailsButton.type = 'button'
+    detailsButton.textContent = 'View Details'
+
+    detailsButton.addEventListener('click', () => {
+      showVulnerabilityDetails(item)
+    })
+
+    card.append(header, descriptionElement, metadata, detailsButton)
     resultsContainer.append(card)
   })
 }
+
+
+function showVulnerabilityDetails(item) {
+  detailsContent.replaceChildren()
+
+  function addDetail(label, value) {
+    const section = document.createElement('div')
+    section.className = 'detail-group'
+
+    const heading = document.createElement('h3')
+    heading.textContent = label
+
+    const content = document.createElement('p')
+    content.textContent = value || 'Not available'
+
+    section.append(heading, content)
+    detailsContent.append(section)
+  }
+
+  addDetail('CVE ID', item.id)
+  addDetail('Title', item.title)
+  addDetail('Description', item.description)
+  addDetail('Severity', item.severity)
+  addDetail('CVSS Score', item.cvssScore?.toString())
+  addDetail(
+    'Published Date',
+    item.publishedDate
+      ? new Date(item.publishedDate).toLocaleDateString()
+      : 'Not available'
+  )
+  addDetail(
+    'Last Modified',
+    item.lastModifiedDate
+      ? new Date(item.lastModifiedDate).toLocaleDateString()
+      : 'Not available'
+  )
+  addDetail(
+    'Affected Products',
+    item.affectedProducts?.join(', ')
+  )
+  addDetail(
+    'Weaknesses',
+    item.weaknesses?.join(', ')
+  )
+
+  const referencesSection = document.createElement('div')
+  referencesSection.className = 'detail-group'
+
+  const referencesHeading = document.createElement('h3')
+  referencesHeading.textContent = 'References'
+  referencesSection.append(referencesHeading)
+
+  if (item.references?.length) {
+    const list = document.createElement('ul')
+
+    item.references.forEach((url) => {
+      const listItem = document.createElement('li')
+      const link = document.createElement('a')
+
+      link.href = url
+      link.textContent = url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+
+      listItem.append(link)
+      list.append(listItem)
+    })
+
+    referencesSection.append(list)
+  } else {
+    addDetail('References', 'Not available')
+  }
+
+  if (item.references?.length) {
+    detailsContent.append(referencesSection)
+  }
+
+  detailsPanel.hidden = false
+  detailsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+closeDetailsButton.addEventListener('click', () => {
+  detailsPanel.hidden = true
+  detailsContent.replaceChildren()
+})
 
 
 function updateStatistics(vulnerabilities, totalResults) {
