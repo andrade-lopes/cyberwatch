@@ -4,6 +4,23 @@ import './style.css'
 import { searchCves } from './js/nvdApi.js'
 import { normalizeNvdVulnerability } from './js/vulnerabilityNormalizer.js'
 import { loadDashboardData } from './js/dashboard.js'
+import { fetchJson } from './js/apiService.js'
+
+let kevIdsPromise
+
+async function getKevIds() {
+  if (!kevIdsPromise) {
+    kevIdsPromise = fetchJson(
+      `${import.meta.env.BASE_URL}data/known-exploited-vulnerabilities.json`
+    ).then((data) =>
+      new Set(
+        (data.vulnerabilities ?? []).map((item) => item.cveID)
+      )
+    )
+  }
+
+  return kevIdsPromise
+}
 
 document.querySelector('#app').innerHTML = `
   <div class="dashboard">
@@ -190,9 +207,16 @@ searchForm.addEventListener('submit', async (event) => {
 
   try {
     const data = await searchCves(keyword)
+    const kevIds = await getKevIds()
 
     const normalizedVulnerabilities =
-      data.vulnerabilities.map(normalizeNvdVulnerability)
+      data.vulnerabilities.map((item) => {
+        const vulnerability = normalizeNvdVulnerability(item)
+
+        vulnerability.isKev = kevIds.has(vulnerability.id)
+
+        return vulnerability
+      })
 
     currentVulnerabilities = normalizedVulnerabilities
 
@@ -277,6 +301,13 @@ function displayVulnerabilities(vulnerabilities) {
     badge.textContent = item.severity
 
     header.append(identifier, badge)
+
+    if (item.isKev) {
+      const kevBadge = document.createElement('span')
+      kevBadge.className = 'kev-badge'
+      kevBadge.textContent = 'CISA KEV'
+      header.append(kevBadge)
+    }
 
     const descriptionElement = document.createElement('p')
     descriptionElement.textContent = item.description

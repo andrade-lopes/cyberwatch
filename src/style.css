@@ -428,3 +428,13 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.kev-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background-color: #FEE2E2;
+  color: #991B1B;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
